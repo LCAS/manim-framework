@@ -17,6 +17,8 @@ Owner: Marc Hanheide. Write all on-screen text, comments and docs in **British E
 
 ```
 pyproject.toml            uv project; dependencies pinned here (see "Versions")
+.claude/skills/storyboard/  the storyboard skill: how to develop a storyboard with Marc
+                          (SKILL.md, references/visual-vocabulary.md, references/example-storyboard.md)
 src/manim_workspace/      shared library, imported by every presentation
   theme.py                the styles ("dark", "light", "lcas"): colours, fonts, footer, safe area
   components.py           T(), heading(), bullets(), card(), stat_card(), uniform_row(), icon_point(),
@@ -40,7 +42,8 @@ presentations/
 | Command | What it does |
 |---|---|
 | `uv run mw list` | list presentations |
-| `uv run mw new <name> --title "..."` | create `presentations/<name>` from the template |
+| `uv run mw new <name> --title "..." --style lcas` | create `presentations/<name>` from the template |
+| `uv run mw storyboard <name>` | check `storyboard.md`: timing against the slot, scenes vs `presentation.toml`, fact IDs, em dashes, open questions |
 | `uv run mw check <name> [Scene ...]` | low-quality render, then a contact sheet per scene in `exports/check/<Scene>.png` |
 | `uv run mw render <name> [Scene ...] [-q l\|m\|h\|k] [-s] [-n 3,7]` | render videos; `-s` last frame only, `-n` only animations 3 to 7 |
 | `uv run mw slides <name> [--to html\|pptx\|pdf] [--one-file]` | render with manim-slides (1080p) and export a deck to `exports/` |
@@ -54,21 +57,27 @@ outputs then get a `-<style>` suffix (e.g. `exports/check/Intro-light.png`). Nev
 
 ## Workflow for a new presentation or animation
 
-1. **Storyboard first.** `uv run mw new <name>`, then fill in `storyboard.md` with the user:
-   audience, one-sentence message, output (deck, video or both), and for each scene what is on
-   screen, what moves, the captions and where the pauses (`next_slide`) go. Do not write scene
-   code until the user agrees with the storyboard, unless they ask you to go straight ahead.
+1. **Storyboard first.** Develop `storyboard.md` with the user by following
+   `.claude/skills/storyboard/SKILL.md` (Claude Code loads it as the `storyboard` skill; other
+   agents should read and follow that file). It covers the brief, the one-sentence message,
+   the narrative arc, scene-by-scene beats, captions, speaker notes and checked facts, and
+   ends with `**Status:** agreed`. Do not write scene code until the storyboard is agreed,
+   unless the user asks you to go straight ahead.
 2. **Check facts.** Any factual claim shown on screen must be verified (web search) and listed
    with its source under "Facts and sources" in the storyboard. Mark illustrative numbers as such.
-3. **Build one scene at a time** in `main.py`, subclassing a themed base class, and list it in
-   `presentation.toml` in playing order.
+3. **Build one scene at a time** in `main.py` from its storyboard entry: one class per
+   `### Scene N: ClassName` heading, one `self.next_slide()` per numbered beat (unless the
+   beat is marked "(flows)"), captions and on-screen text exactly as written, components as
+   named in **On screen** / **Build notes**. `presentation.toml` lists the classes in order;
+   `uv run mw storyboard <name>` reports any mismatch. If the build shows the storyboard
+   is wrong, update the storyboard (and its log) rather than silently diverging.
 4. **Check every scene visually** with `uv run mw check <name> <Scene>` and **look at the
    contact sheet image** (`exports/check/<Scene>.png`) before saying a scene is done. Fix any:
    text overlapping text or lines, content outside the frame or the safe area, labels cut off,
    unreadably small text, two captions visible at once, objects left on screen by mistake.
    Use `--frames 24` for long scenes, or `-s` / `-n` with `mw render` to inspect one moment.
 5. **Report** to the user with the contact sheet and what changed; record decisions and user
-   feedback in the storyboard's log.
+   feedback in the storyboard's "Decisions and feedback log".
 6. **Export** only when asked: `mw slides` (deck) and/or `mw video`.
 
 Work only inside the presentation you were asked about. Change `src/manim_workspace` only when
@@ -170,7 +179,7 @@ class MyScene(ThemedSlide):          # ThemedCameraSlide for zooms, ThemedThreeD
 
 ## Definition of done for a scene
 
-- [ ] Listed in `presentation.toml`, described in `storyboard.md`
+- [ ] Listed in `presentation.toml`, described in `storyboard.md`; `mw storyboard` reports OK
 - [ ] Facts on screen verified, sources in the storyboard
 - [ ] `mw check` contact sheet inspected: no overlaps, clipping or leftover objects
 - [ ] Pauses (`next_slide`) where the presenter will talk

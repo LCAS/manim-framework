@@ -47,7 +47,8 @@ official artwork (same file names) for sharper output.
 
 ```bash
 uv run mw new my-talk --title "My Talk" --style lcas   # copy presentations/_template
-# plan in presentations/my-talk/storyboard.md, write scenes in main.py
+# plan in presentations/my-talk/storyboard.md (with the storyboard skill), write scenes in main.py
+uv run mw storyboard my-talk                # check the storyboard: timing, scenes, facts
 uv run mw check my-talk                     # fast render + contact sheet of frames
 uv run mw render my-talk Intro -q m -p      # render one scene and open it
 uv run mw present my-talk                   # click through it in the presenter window
@@ -60,6 +61,7 @@ uv run mw video my-talk                     # 1080p video -> exports/my-talk.mp4
 |---|---|---|
 | `mw list` | list presentations | |
 | `mw new NAME [--title] [--style]` | new presentation from the template | `presentations/NAME/` |
+| `mw storyboard NAME [--strict]` | check `storyboard.md` (timing, scene list, facts, house style) | report |
 | `mw check NAME [SCENE...] [--frames N]` | 480p render + frame grid for review | `exports/check/SCENE.png` |
 | `mw render NAME [SCENE...] [-q l/m/h/k] [-s] [-n A,B] [-p]` | render videos (`-s` last frame, `-n` animation range) | `media/` |
 | `mw present NAME [-q]` | render and present in the manim-slides window | |
@@ -135,10 +137,19 @@ Manim Sideview, TOML). The interpreter is `.venv/bin/python`.
 
 ## Working with AI agents
 
-The agents follow [AGENTS.md](AGENTS.md). A good loop:
+The agents follow [AGENTS.md](AGENTS.md). Storyboards are developed with the
+**storyboard skill** in [`.claude/skills/storyboard/`](.claude/skills/storyboard/SKILL.md):
+in Claude Code, just say "let's storyboard a talk about ..." (or type `/storyboard`); other
+agents are pointed to the same file by AGENTS.md. The skill interviews you in short rounds,
+proposes narrative arcs and scene lists for you to choose from, fills in every scene
+(beats, on-screen layout, speaker notes, captions), checks facts with sources, and finishes
+when you mark the storyboard as agreed. `references/example-storyboard.md` shows the target
+level of detail.
 
-1. You: describe the talk (audience, message, length) and ask the agent to draft the storyboard.
-2. Agent: writes `storyboard.md`, checking facts and listing sources. You review and adjust.
+A good loop:
+
+1. You: describe the talk (audience, occasion, length, what you want them to take away).
+2. Agent (storyboard skill): develops `storyboard.md` with you until it is agreed.
 3. Agent: builds scenes one at a time and checks each with `mw check`, looking at the contact
    sheet and fixing overlaps before reporting back.
 4. You: fine-tune timing and positions yourself with Sideview, or give precise feedback
