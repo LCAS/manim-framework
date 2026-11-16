@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -108,6 +109,106 @@ def cmd_list(a):
     w = max((len(r[0]) for r in rows), default=4)
     for name, title, scenes in rows:
         print(f"{name:<{w}}  {title}  [{scenes}]")
+
+
+def _minutes(text: str) -> float | None:
+    """Parse '1:30', '90s', '2 min', '1.5 minutes' into minutes."""
+    text = text.strip().lower()
+    m = re.match(r"^(\d+):(\d{1,2})", text)
+    if m:
+        return int(m.group(1)) + int(m.group(2)) / 60
+    m = re.match(r"^(\d+(?:\.\d+)?)\s*(s|sec|secs|seconds)\b", text)
+    if m:
+        return float(m.group(1)) / 60
+    m = re.match(r"^(\d+(?:\.\d+)?)\s*(m|min|mins|minutes)?\b", text)
+    if m:
+        return float(m.group(1))
+    return None
+
+
+def _fmt(minutes: float) -> str:
+    secs = round(minutes * 60)
+    return f"{secs // 60}:{secs % 60:02d}"
+
+
+def cmd_storyboard(a):
+    """Check a storyboard: timing, scene list vs presentation.toml, facts, house style."""
+    pres = resolve(a.presentation)
+    path = pres / "storyboard.md"
+    if not path.is_file():
+        sys.exit(f"mw: {path} not found")
+    text = path.read_text()
+    with open(pres / "presentation.toml", "rb") as f:
+        toml_scenes = tomllib.load(f).get("scenes", [])
+
+    field = lambda label, block: (re.search(rf"^\s*-\s*\*\*{label}:\*\*\s*(.+)$", block, re.M) or [None, None])[1]
+    status = (re.search(r"^\*\*Status:\*\*\s*(\S+)", text, re.M) or [None, "?"])[1]
+    length_txt = field("Length", text)
+    length = _minutes(length_txt) if length_txt else None
+
+    parts = re.split(r"^### Scene (\d+):\s*([A-Za-z_][A-Za-z0-9_]*)(?::\s*(.*))?$", text, flags=re.M)
+    scenes = []  # (num, cls, title, minutes, facts)
+    for i in range(1, len(parts), 4):
+        num, cls, title, body = parts[i], parts[i + 1], parts[i + 2] or "", parts[i + 3]
+        body = body.split("\n## ")[0]
+        t = field("Time", body)
+        facts = re.findall(r"\[(F\d+)\]", field("Facts", body) or "")
+        scenes.append((int(num), cls, title.strip(), _minutes(t) if t else None, facts))
+
+    fact_ids = set(re.findall(r"^\|\s*(F\d+)\s*\|", text, re.M))
+    open_qs = re.findall(r"^\s*-\s*\[ \]\s*(.+)$", text, re.M)
+    open_qs = [q for q in open_qs if q.strip() not in ("...", "")]
+
+    print(f"{pres.name}: status {status}, {len(scenes)} scenes")
+    w = max((len(c) for _, c, _, _, _ in scenes), default=5)
+    total = 0.0
+    for num, cls, title, mins, facts in scenes:
+        total += mins or 0
+        tt = _fmt(mins) if mins is not None else "  ?  "
+        print(f"  {num:>2}. {cls:<{w}}  {tt:>6}  {title}")
+    print(f"  total {_fmt(total)}" + (f" of {_fmt(length)} ({total / length:.0%})" if length else ""))
+
+    problems, notes = [], []
+    if length:
+        if total > length:
+            problems.append(f"scenes take {_fmt(total)}, longer than the {_fmt(length)} slot")
+        elif total > 0.9 * length:
+            notes.append("less than 10 per cent slack (fine for a video, tight for a live talk)")
+    missing_time = [c for _, c, _, m, _ in scenes if m is None]
+    if missing_time:
+        problems.append("no Time for: " + ", ".join(missing_time))
+    nums = [n for n, *_ in scenes]
+    if nums != list(range(1, len(nums) + 1)):
+        notes.append(f"scene numbers are not 1..{len(nums)} in order")
+    sb_classes = [c for _, c, *_ in scenes]
+    if sb_classes != toml_scenes:
+        not_in_toml = [c for c in sb_classes if c not in toml_scenes]
+        not_in_sb = [c for c in toml_scenes if c not in sb_classes]
+        if not_in_toml:
+            problems.append("in storyboard but not in presentation.toml: " + ", ".join(not_in_toml))
+        if not_in_sb:
+            problems.append("in presentation.toml but not in storyboard: " + ", ".join(not_in_sb))
+        if not not_in_toml and not not_in_sb:
+            problems.append("scene order differs from presentation.toml")
+    used = {f for *_, fs in scenes for f in fs}
+    if used - fact_ids:
+        problems.append("fact IDs used but not in the facts table: " + ", ".join(sorted(used - fact_ids)))
+    if fact_ids - used:
+        notes.append("facts listed but not referenced by a scene: " + ", ".join(sorted(fact_ids - used)))
+    dashes = [i + 1 for i, line in enumerate(text.splitlines()) if "\u2014" in line]
+    if dashes:
+        problems.append(f"em dashes on line(s) {', '.join(map(str, dashes))} (house style: none)")
+    if open_qs:
+        notes.append(f"{len(open_qs)} open question(s): " + "; ".join(q[:60] for q in open_qs))
+
+    for p_ in problems:
+        print(f"  PROBLEM: {p_}")
+    for n in notes:
+        print(f"  note: {n}")
+    if not problems:
+        print("  OK" + (" (with notes)" if notes else ""))
+    if problems and a.strict:
+        sys.exit(1)
 
 
 def cmd_new(a):
@@ -242,6 +343,11 @@ def main(argv: list[str] | None = None) -> None:
     sp.add_argument("--title")
     sp.add_argument("--style", choices=STYLES, default="dark")
     sp.set_defaults(func=cmd_new)
+
+    sp = sub.add_parser("storyboard", help="check storyboard.md: timing, scenes vs presentation.toml, facts")
+    sp.add_argument("presentation", help="name in presentations/ or path to its folder")
+    sp.add_argument("--strict", action="store_true", help="exit with an error if there are problems")
+    sp.set_defaults(func=cmd_storyboard)
 
     sp = sub.add_parser("render", help="render scenes to video (default: all, low quality)")
     pres_arg(sp)
