@@ -15,7 +15,9 @@ _EXPORTS = {
     "theme": ".theme",
     "T": ".components", "bar_chart": ".components", "bullets": ".components",
     "chip": ".components", "heading": ".components", "panel": ".components",
-    "title_card": ".components", "wrap": ".components",
+    "title_card": ".components", "wrap": ".components", "spaced_caps": ".components", "fit_below": ".components",
+    "icon_badge": ".components", "card": ".components", "stat_card": ".components", "uniform_row": ".components",
+    "icon_point": ".components", "highlight_box": ".components",
     "ThemedSlide": ".scenes", "ThemedCameraSlide": ".scenes", "ThemedThreeDSlide": ".scenes",
 }
 

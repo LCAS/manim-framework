@@ -16,8 +16,8 @@ Working with an AI agent? Point it at [AGENTS.md](AGENTS.md) (Claude Code picks 
 brew install cairo pango pkg-config ffmpeg
 # LaTeX for MathTex/Tex (includes dvisvgm); large download, needed only for maths
 brew install --cask mactex-no-gui
-# house font (falls back to Helvetica if missing)
-brew install --cask font-inter
+# fonts: Inter for dark/light; Calibri (comes with Microsoft Office) or Carlito for lcas
+brew install --cask font-inter font-carlito
 
 # Python environment (uv reads pyproject.toml and uv.lock)
 uv sync
@@ -27,10 +27,26 @@ uv run mw list
 On Linux the equivalents are `libcairo2-dev libpango1.0-dev pkg-config ffmpeg texlive
 texlive-latex-extra dvisvgm`.
 
+## Styles
+
+![The three styles](docs/styles_overview.png)
+
+| Style | Look |
+|---|---|
+| `dark` | near-black background, Inter, yellow accent (default) |
+| `light` | off-white background, Inter, blue and orange accents |
+| `lcas` | University of Lincoln / L-CAS template: white, Lincoln navy, Calibri, navy footer band with logos, spaced-capitals title page |
+
+Set `style = "lcas"` in a presentation's `presentation.toml` (or `mw new NAME --style lcas`),
+or try another style for one run with `--style`, e.g. `uv run mw check my-talk --style light`.
+`presentations/style-gallery` shows every building block in every style. The logos in
+`src/manim_workspace/assets/logos/` were cut from a slide screenshot; replace them with
+official artwork (same file names) for sharper output.
+
 ## Everyday use
 
 ```bash
-uv run mw new my-talk --title "My Talk"     # copy presentations/_template
+uv run mw new my-talk --title "My Talk" --style lcas   # copy presentations/_template
 # plan in presentations/my-talk/storyboard.md, write scenes in main.py
 uv run mw check my-talk                     # fast render + contact sheet of frames
 uv run mw render my-talk Intro -q m -p      # render one scene and open it
@@ -43,14 +59,15 @@ uv run mw video my-talk                     # 1080p video -> exports/my-talk.mp4
 | Command | Purpose | Output |
 |---|---|---|
 | `mw list` | list presentations | |
-| `mw new NAME [--title]` | new presentation from the template | `presentations/NAME/` |
+| `mw new NAME [--title] [--style]` | new presentation from the template | `presentations/NAME/` |
 | `mw check NAME [SCENE...] [--frames N]` | 480p render + frame grid for review | `exports/check/SCENE.png` |
 | `mw render NAME [SCENE...] [-q l/m/h/k] [-s] [-n A,B] [-p]` | render videos (`-s` last frame, `-n` animation range) | `media/` |
 | `mw present NAME [-q]` | render and present in the manim-slides window | |
 | `mw slides NAME [--to html/pptx/pdf/zip] [--one-file] [--open]` | export a deck (1080p) | `exports/NAME.*` |
 | `mw video NAME [-q]` | all scenes joined into one video (1080p) | `exports/NAME.mp4` |
 
-Quality flags: `l` 480p15, `m` 720p30, `h` 1080p60, `k` 4K.
+Quality flags: `l` 480p15, `m` 720p30, `h` 1080p60, `k` 4K. All commands except `list` and
+`new` take `--style dark|light|lcas` to override the presentation's style for one run.
 
 ### Which output to use for a talk
 
@@ -68,6 +85,7 @@ Quality flags: `l` 480p15, `m` 720p30, `h` 1080p60, `k` 4K.
 | `presentations/_template` | starting point used by `mw new` |
 | `presentations/llm-explainer` | how a chatbot answers "What is the Cambridge Society of Lincoln?" (lay talk) |
 | `presentations/backprop` | one backpropagation step: wide view, zoom into a neuron, zoom out |
+| `presentations/style-gallery` | every shared building block (cards, stats, icon lists, highlights) in the lcas style |
 
 ## Anatomy of a presentation
 
@@ -95,9 +113,10 @@ class Intro(ThemedSlide):
         self.caption("Captions sit at the bottom, one at a time")
 ```
 
-The shared style lives in `src/manim_workspace/theme.py` (colours, font, sizes) and reusable
-pieces in `components.py` (`T`, `chip`, `panel`, `bar_chart`, `bullets`, `title_card`,
-`heading`, `wrap`). Change them there and every presentation follows.
+The styles live in `src/manim_workspace/theme.py` and reusable pieces in `components.py`
+(`T`, `heading`, `bullets`, `card`, `stat_card`, `uniform_row`, `icon_point`, `highlight_box`,
+`fit_below`, `bar_chart`, `chip`, `panel`, `wrap`). Change them there and every presentation
+follows.
 
 ## Working in VS Code
 
@@ -131,6 +150,6 @@ self-contained. Ask for shared style changes explicitly, because they affect eve
 
 ## Known issues
 
-- Manim is pinned below 0.22: manim-slides 5.7.0 does not yet support Manim 0.22. See
-  AGENTS.md ("Versions") before upgrading.
+- Manim is pinned below 0.22 (manim-slides 5.7.0 does not support 0.22 yet) and Pillow below
+  12 (fading images in crashes otherwise). See AGENTS.md ("Versions") before upgrading.
 - `mw present` needs a display (it opens a Qt window); it will not work over SSH.

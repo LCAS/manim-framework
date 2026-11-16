@@ -18,14 +18,17 @@ Owner: Marc Hanheide. Write all on-screen text, comments and docs in **British E
 ```
 pyproject.toml            uv project; dependencies pinned here (see "Versions")
 src/manim_workspace/      shared library, imported by every presentation
-  theme.py                colours, font, sizes, safe area: the house style
-  components.py           T(), chip(), panel(), bar_chart(), bullets(), title_card(), heading(), wrap()
-  scenes.py               ThemedSlide, ThemedCameraSlide, ThemedThreeDSlide (+ caption(), clear_all(), ...)
+  theme.py                the styles ("dark", "light", "lcas"): colours, fonts, footer, safe area
+  components.py           T(), heading(), bullets(), card(), stat_card(), uniform_row(), icon_point(),
+                          highlight_box(), fit_below(), bar_chart(), chip(), panel(), wrap(), ...
+  scenes.py               ThemedSlide, ThemedCameraSlide, ThemedThreeDSlide (+ title_slide(),
+                          caption(), clear_all(), bullet_slide(), show_chrome())
+  assets/logos/           University of Lincoln and L-CAS logos (white and navy) used by "lcas"
   cli.py                  the `mw` command
 presentations/
   _template/              copied by `mw new`; do not render or edit for a specific talk
   <name>/                 one folder per presentation (kebab-case)
-    presentation.toml     title, description, scene file, ordered list of scenes
+    presentation.toml     title, description, style, scene file, ordered list of scenes
     storyboard.md         the plan: audience, message, scene-by-scene intent, facts with sources
     main.py               the scenes (split into more files only if it grows large)
     assets/               optional images, SVGs, data used by the scenes (committed)
@@ -44,7 +47,9 @@ presentations/
 | `uv run mw present <name>` | render (720p) and open the manim-slides presenter window |
 | `uv run mw video <name>` | render all scenes at 1080p and join them into `exports/<name>.mp4` |
 
-`<name>` can also be a path to the presentation folder. Never install packages with pip; use
+`<name>` can also be a path to the presentation folder. Every command except `list` and `new`
+accepts `--style dark|light|lcas` to override the style in `presentation.toml` for that run;
+outputs then get a `-<style>` suffix (e.g. `exports/check/Intro-light.png`). Never install packages with pip; use
 `uv add <package>` (it updates `pyproject.toml` and `uv.lock`). Never touch `.venv` directly.
 
 ## Workflow for a new presentation or animation
@@ -70,6 +75,36 @@ Work only inside the presentation you were asked about. Change `src/manim_worksp
 the user asks for a style or shared-component change, or when a reusable component clearly
 belongs there; then re-run `mw check` on every presentation, since they all depend on it.
 
+## Styles
+
+Three styles are defined in `src/manim_workspace/theme.py` (`STYLES`):
+
+| Style | Look | Use for |
+|---|---|---|
+| `dark` | near-black background, Inter, yellow accent | explainer videos, the default |
+| `light` | off-white background, Inter, blue and orange | general talks, printed handouts |
+| `lcas` | white background, Lincoln navy (#002D5F), Calibri (Carlito fallback), navy footer band with University of Lincoln and L-CAS logos, spaced-capitals title slide | University of Lincoln and L-CAS talks |
+
+The style is set by `style = "..."` in `presentation.toml` (`mw new --style lcas` fills it in).
+A scene class may also set `style = "..."` (used when rendering directly, e.g. with Sideview);
+`presentation.toml` and `--style` take priority.
+
+Rules so a presentation works in any style:
+- Never hard-code colours. Use `theme.TEXT`, `theme.HEADING`, `theme.MUTED`, `theme.PRIMARY`,
+  `theme.ACCENT`, `theme.POSITIVE`, `theme.NEGATIVE`, `theme.SURFACE` (card fill),
+  `theme.SURFACE_STRONG` (highlight fill) with `theme.SURFACE_STRONG_TEXT`, `theme.PALETTE`.
+- Read `theme.X` inside `construct()` or functions, never at module level or in default
+  arguments: the style is activated when the scene starts.
+- Keep content between `theme.SAFE_BOTTOM` and `theme.SAFE_TOP` (in `lcas` the footer band
+  takes the bottom 1.4 units). `fit_below(group, heading)` places a group under the heading
+  and shrinks it to fit; use it for rows of cards and lists.
+- `heading()` is centred in dark/light and top-left in lcas; `title_slide()` draws each
+  style's own title page (lcas: navy band, crest, spaced capitals, optional `image=` photo).
+- If a presentation is meant for more than one style, run `mw check` in each.
+
+`presentations/style-gallery` shows every component; `uv run mw check style-gallery --style X`
+previews a style.
+
 ## Writing scenes
 
 ```python
@@ -92,11 +127,10 @@ class MyScene(ThemedSlide):          # ThemedCameraSlide for zooms, ThemedThreeD
 - `self.next_slide()` marks a pause in the deck; in a video it costs nothing, so the same code
   serves both outputs. Prefer `next_slide()` over long `self.wait()` calls in decks. Put a short
   `self.wait()` before the end of a scene that will become a video.
-- Use `T()` (house font) instead of `Text()`, and colours from `theme` (`theme.ACCENT`,
-  `theme.PRIMARY`, `theme.PALETTE`, ...) instead of hard-coded hex values.
+- Use `T()` (style font) instead of `Text()`, and colours from `theme` (see "Styles").
 - Use `self.caption()` for running explanations; never place two captions at once.
-- Keep content inside the safe area: `|x| <= theme.SAFE_X` (6.6), `|y| <= theme.SAFE_Y` (3.7).
-  Captions occupy the bottom strip (y below about -3.2).
+- Keep content inside the safe area: `|x| <= theme.SAFE_X` (6.6) and
+  `theme.SAFE_BOTTOM <= y <= theme.SAFE_TOP`. Captions occupy the strip just above SAFE_BOTTOM.
 - Put tunable numbers (sizes, layout constants, data) at the top of `main.py` as constants.
 - Maths: `MathTex(r"...")` needs LaTeX (installed per README). Use raw strings.
 - One idea per scene class; long talks get several scenes rather than one huge `construct`.
@@ -119,6 +153,10 @@ class MyScene(ThemedSlide):          # ThemedCameraSlide for zooms, ThemedThreeD
   arcs above a row; `ArcBetweenPoints` bulges in a direction that depends on point order.
 - **Thousands of mobjects** (dense networks) render slowly; prefer `LaggedStart` over many
   `self.play` calls and keep line counts in the low thousands.
+- **Images fading in** (`FadeIn(ImageMobject)`) crash with Pillow 12+ under Manim 0.21
+  ("Invalid mode for data type"); Pillow is pinned below 12 for this reason.
+- **`Text.text` loses spaces**; keep the original string if you need to re-wrap text later.
+- **Wrapped text**: `T()` uses `line_spacing=0.8` for multi-line text; Pango's default is cramped.
 - `mw check` renders at 480p/15 fps: thin lines and small text look worse than at 1080p. Judge
   layout there, judge fine detail with `uv run mw render <name> <Scene> -q h -s`.
 
@@ -127,6 +165,7 @@ class MyScene(ThemedSlide):          # ThemedCameraSlide for zooms, ThemedThreeD
 - Manim is pinned to `>=0.19,<0.22`: manim-slides 5.7.0 is not compatible with Manim 0.22
   (it uses removed config options such as `write_to_movie`). Lift the pin only after testing a
   newer manim-slides with `mw slides` on every presentation.
+- Pillow is pinned to `<12` (see "Lessons learnt"); lift it together with the Manim pin.
 - Python 3.13, managed by uv (`.python-version`).
 
 ## Definition of done for a scene
@@ -135,4 +174,5 @@ class MyScene(ThemedSlide):          # ThemedCameraSlide for zooms, ThemedThreeD
 - [ ] Facts on screen verified, sources in the storyboard
 - [ ] `mw check` contact sheet inspected: no overlaps, clipping or leftover objects
 - [ ] Pauses (`next_slide`) where the presenter will talk
-- [ ] British English, no em dashes, house font and colours
+- [ ] British English, no em dashes, style font and `theme` colours only
+- [ ] Checked in every style the presentation is meant for
