@@ -1,18 +1,20 @@
 [project]
 name = "manim-workspace"
 version = "0.1.0"
-description = "Add your description here"
+description = "Workspace for Manim-based animations, videos and interactive slide decks"
 readme = "README.md"
 authors = [
     { name = "Marc Hanheide", email = "marc@hanheide.net" }
 ]
 requires-python = ">=3.13"
 dependencies = [
-    "manim>=0.22.1",
+    "manim>=0.19,<0.22",
+    "manim-slides[pyside6]>=5.7.0",
 ]
 
 [project.scripts]
 manim-workspace = "manim_workspace:main"
+mw = "manim_workspace.cli:main"
 
 [build-system]
 requires = ["uv_build>=0.12.1,<0.13.0"]

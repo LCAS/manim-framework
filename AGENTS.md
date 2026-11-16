@@ -1,0 +1,138 @@
+# AGENTS.md: how to work in this workspace
+
+Instructions for AI coding agents (Claude Code, GitHub Copilot, Codex, Cursor and others) and
+for humans working with them. Read this whole file before changing anything.
+
+## What this repository is
+
+A workspace for **Manim Community** animations that become **interactive slide decks**
+(via manim-slides, exported to HTML/RevealJS or PowerPoint) or **videos**. Each presentation
+lives in its own folder under `presentations/` and uses a shared library (`src/manim_workspace`)
+for the house style and common building blocks. The `mw` command drives everything.
+
+Owner: Marc Hanheide. Write all on-screen text, comments and docs in **British English**, and
+**do not use em dashes** (use commas, colons or full stops instead).
+
+## Layout
+
+```
+pyproject.toml            uv project; dependencies pinned here (see "Versions")
+src/manim_workspace/      shared library, imported by every presentation
+  theme.py                colours, font, sizes, safe area: the house style
+  components.py           T(), chip(), panel(), bar_chart(), bullets(), title_card(), heading(), wrap()
+  scenes.py               ThemedSlide, ThemedCameraSlide, ThemedThreeDSlide (+ caption(), clear_all(), ...)
+  cli.py                  the `mw` command
+presentations/
+  _template/              copied by `mw new`; do not render or edit for a specific talk
+  <name>/                 one folder per presentation (kebab-case)
+    presentation.toml     title, description, scene file, ordered list of scenes
+    storyboard.md         the plan: audience, message, scene-by-scene intent, facts with sources
+    main.py               the scenes (split into more files only if it grows large)
+    assets/               optional images, SVGs, data used by the scenes (committed)
+    media/ slides/ exports/   generated output (git-ignored, never edit by hand)
+```
+
+## Commands (always run from the repository root, always via `uv run`)
+
+| Command | What it does |
+|---|---|
+| `uv run mw list` | list presentations |
+| `uv run mw new <name> --title "..."` | create `presentations/<name>` from the template |
+| `uv run mw check <name> [Scene ...]` | low-quality render, then a contact sheet per scene in `exports/check/<Scene>.png` |
+| `uv run mw render <name> [Scene ...] [-q l\|m\|h\|k] [-s] [-n 3,7]` | render videos; `-s` last frame only, `-n` only animations 3 to 7 |
+| `uv run mw slides <name> [--to html\|pptx\|pdf] [--one-file]` | render with manim-slides (1080p) and export a deck to `exports/` |
+| `uv run mw present <name>` | render (720p) and open the manim-slides presenter window |
+| `uv run mw video <name>` | render all scenes at 1080p and join them into `exports/<name>.mp4` |
+
+`<name>` can also be a path to the presentation folder. Never install packages with pip; use
+`uv add <package>` (it updates `pyproject.toml` and `uv.lock`). Never touch `.venv` directly.
+
+## Workflow for a new presentation or animation
+
+1. **Storyboard first.** `uv run mw new <name>`, then fill in `storyboard.md` with the user:
+   audience, one-sentence message, output (deck, video or both), and for each scene what is on
+   screen, what moves, the captions and where the pauses (`next_slide`) go. Do not write scene
+   code until the user agrees with the storyboard, unless they ask you to go straight ahead.
+2. **Check facts.** Any factual claim shown on screen must be verified (web search) and listed
+   with its source under "Facts and sources" in the storyboard. Mark illustrative numbers as such.
+3. **Build one scene at a time** in `main.py`, subclassing a themed base class, and list it in
+   `presentation.toml` in playing order.
+4. **Check every scene visually** with `uv run mw check <name> <Scene>` and **look at the
+   contact sheet image** (`exports/check/<Scene>.png`) before saying a scene is done. Fix any:
+   text overlapping text or lines, content outside the frame or the safe area, labels cut off,
+   unreadably small text, two captions visible at once, objects left on screen by mistake.
+   Use `--frames 24` for long scenes, or `-s` / `-n` with `mw render` to inspect one moment.
+5. **Report** to the user with the contact sheet and what changed; record decisions and user
+   feedback in the storyboard's log.
+6. **Export** only when asked: `mw slides` (deck) and/or `mw video`.
+
+Work only inside the presentation you were asked about. Change `src/manim_workspace` only when
+the user asks for a style or shared-component change, or when a reusable component clearly
+belongs there; then re-run `mw check` on every presentation, since they all depend on it.
+
+## Writing scenes
+
+```python
+from manim import *
+from manim_workspace import ThemedSlide, T, heading, bullets, bar_chart, theme
+
+
+class MyScene(ThemedSlide):          # ThemedCameraSlide for zooms, ThemedThreeDSlide for 3D
+    def construct(self):
+        self.title_slide("Title", "Subtitle", "Speaker · Venue · Date")
+        self.next_slide(notes="Speaker notes for this step")   # pause in the deck
+        self.clear_all()
+        ...
+        self.caption("One caption at a time at the bottom")   # replaces the previous caption
+        self.next_slide(loop=True)    # this step loops until the presenter continues
+        self.play(...)
+        self.next_slide()             # ends the loop
+```
+
+- `self.next_slide()` marks a pause in the deck; in a video it costs nothing, so the same code
+  serves both outputs. Prefer `next_slide()` over long `self.wait()` calls in decks. Put a short
+  `self.wait()` before the end of a scene that will become a video.
+- Use `T()` (house font) instead of `Text()`, and colours from `theme` (`theme.ACCENT`,
+  `theme.PRIMARY`, `theme.PALETTE`, ...) instead of hard-coded hex values.
+- Use `self.caption()` for running explanations; never place two captions at once.
+- Keep content inside the safe area: `|x| <= theme.SAFE_X` (6.6), `|y| <= theme.SAFE_Y` (3.7).
+  Captions occupy the bottom strip (y below about -3.2).
+- Put tunable numbers (sizes, layout constants, data) at the top of `main.py` as constants.
+- Maths: `MathTex(r"...")` needs LaTeX (installed per README). Use raw strings.
+- One idea per scene class; long talks get several scenes rather than one huge `construct`.
+
+## Lessons learnt (avoid these known pitfalls)
+
+- **Plotted functions** must stay within the `Axes` `y_range` over their `x_range`, or they draw
+  off the axes. Check the curve's maximum before choosing ranges.
+- **`axes.get_graph_label()`** often overlaps the curve; a label in a corner
+  (`.to_corner(UL)`) or with explicit `x_val`/`direction` is more reliable.
+- **Moving dots along curves**: `always_redraw(lambda: Dot(axes.i2gp(t.get_value(), graph)))`
+  with a `ValueTracker` `t`.
+- **Camera zoom** (`ThemedCameraSlide`): `frame = self.camera.frame; frame.save_state()`, then
+  `frame.animate.scale(s).move_to(p)` and `Restore(frame)`. Stroke widths scale with the zoom,
+  and text added while zoomed must be scaled by `s` to look normal.
+- **`Text` indexing skips whitespace**: `Text("a b")[1]` is "b". Useful for revealing tokens
+  of a pre-laid-out paragraph (`components.wrap()` + slicing), as in `llm-explainer`.
+- **Captions crossfading** look messy; `self.caption()` already fades out, then in.
+- **Arcs between labels**: `CubicBezier(a, a + UP*h, b + UP*h, b)` gives clean "rainbow"
+  arcs above a row; `ArcBetweenPoints` bulges in a direction that depends on point order.
+- **Thousands of mobjects** (dense networks) render slowly; prefer `LaggedStart` over many
+  `self.play` calls and keep line counts in the low thousands.
+- `mw check` renders at 480p/15 fps: thin lines and small text look worse than at 1080p. Judge
+  layout there, judge fine detail with `uv run mw render <name> <Scene> -q h -s`.
+
+## Versions
+
+- Manim is pinned to `>=0.19,<0.22`: manim-slides 5.7.0 is not compatible with Manim 0.22
+  (it uses removed config options such as `write_to_movie`). Lift the pin only after testing a
+  newer manim-slides with `mw slides` on every presentation.
+- Python 3.13, managed by uv (`.python-version`).
+
+## Definition of done for a scene
+
+- [ ] Listed in `presentation.toml`, described in `storyboard.md`
+- [ ] Facts on screen verified, sources in the storyboard
+- [ ] `mw check` contact sheet inspected: no overlaps, clipping or leftover objects
+- [ ] Pauses (`next_slide`) where the presenter will talk
+- [ ] British English, no em dashes, house font and colours

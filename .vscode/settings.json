@@ -1,0 +1,23 @@
+{
+  "python.defaultInterpreterPath": "${workspaceFolder}/.venv/bin/python",
+  "python.terminal.activateEnvironment": true,
+
+  // Manim Sideview: live preview of the scene under the cursor (Ctrl+' r)
+  "manim-sideview.defaultManimPath": "${workspaceFolder}/.venv/bin/manim",
+  "manim-sideview.commandLineArgs": "-ql --media_dir .preview",
+  "manim-sideview.runOnSave": false,
+
+  "files.exclude": {
+    "**/__pycache__": true,
+    "**/media": false,
+    "**/slides": false,
+    ".preview": true
+  },
+  "search.exclude": {
+    "**/exports": true,
+    "uv.lock": true
+  },
+  "[python]": {
+    "editor.rulers": [110]
+  }
+}

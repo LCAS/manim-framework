@@ -1,0 +1,43 @@
+{
+  // Run with Cmd+Shift+P > "Tasks: Run Task" while a file of the presentation is open.
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "mw: check (low-quality render + contact sheet)",
+      "type": "shell",
+      "command": "uv run mw check \"${fileDirname}\"",
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "mw: render scenes (low quality, open)",
+      "type": "shell",
+      "command": "uv run mw render \"${fileDirname}\" -p",
+      "problemMatcher": []
+    },
+    {
+      "label": "mw: present (interactive window)",
+      "type": "shell",
+      "command": "uv run mw present \"${fileDirname}\"",
+      "problemMatcher": []
+    },
+    {
+      "label": "mw: slides to HTML (1080p)",
+      "type": "shell",
+      "command": "uv run mw slides \"${fileDirname}\" --to html --open",
+      "problemMatcher": []
+    },
+    {
+      "label": "mw: slides to PowerPoint (1080p)",
+      "type": "shell",
+      "command": "uv run mw slides \"${fileDirname}\" --to pptx",
+      "problemMatcher": []
+    },
+    {
+      "label": "mw: video (1080p)",
+      "type": "shell",
+      "command": "uv run mw video \"${fileDirname}\"",
+      "problemMatcher": []
+    }
+  ]
+}
