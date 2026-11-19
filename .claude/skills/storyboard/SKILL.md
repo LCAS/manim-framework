@@ -67,7 +67,7 @@ Propose two or three different arcs, each in two or three sentences with its ope
 and its ending, and recommend one. Useful structures:
 
 - **Question-led:** open with a concrete question the audience wants answered, answer it
-  step by step (the `llm-explainer` presentation works this way).
+  step by step.
 - **Problem, insight, solution:** a pain the audience recognises, the key idea, what it
   makes possible.
 - **Zoom in, zoom out:** the big picture, one detail in depth, back to the big picture
@@ -109,7 +109,7 @@ all at once, starting with the opening and the hero animation.
 - **Build notes:** base class (`ThemedSlide`, `ThemedCameraSlide` for zooms,
   `ThemedThreeDSlide`), data or assets needed, and anything the builder must not get wrong.
 
-Use `references/example-storyboard.md` as the quality bar for detail.
+Use the fields in the starter storyboard created by `mw new` as the structure.
 
 ### 5. Facts and sources
 

@@ -58,8 +58,6 @@ tree or excluding them from Python packages does not remove them from Git histor
 
 ## Styles
 
-![The three styles](docs/styles_overview.png)
-
 | Style | Look |
 |---|---|
 | `dark` | near-black background, Inter, yellow accent (default) |
@@ -68,8 +66,7 @@ tree or excluding them from Python packages does not remove them from Git histor
 
 Set `style = "lcas"` in a presentation's `presentation.toml` (or `mw new NAME --style lcas`),
 or try another style for one run with `--style`, e.g. `uv run mw check my-talk --style light`.
-`presentations/style-gallery` shows every building block in each style. The framework ships
-Lincoln blue and white logo variants made from the supplied source artwork.
+The framework ships Lincoln blue and white logo variants made from the supplied source artwork.
 
 ## Everyday use
 
@@ -163,8 +160,7 @@ in Claude Code, just say "let's storyboard a talk about ..." (or type `/storyboa
 agents are pointed to the same file by AGENTS.md. The skill interviews you in short rounds,
 proposes narrative arcs and scene lists for you to choose from, fills in every scene
 (beats, on-screen layout, speaker notes, captions), checks facts with sources, and finishes
-when you mark the storyboard as agreed. `references/example-storyboard.md` shows the target
-level of detail.
+when you mark the storyboard as agreed. The bundled starter shows the expected structure.
 
 A good loop:
 

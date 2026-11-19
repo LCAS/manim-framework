@@ -5,11 +5,11 @@ for humans working with them. Read this whole file before changing anything.
 
 ## What this repository is
 
-A workspace for **Manim Community** animations that become **interactive slide decks**
+A framework for **Manim Community** animations that become **interactive slide decks**
 (via manim-slides, exported to HTML/RevealJS or PowerPoint) or **videos**. Each presentation
-lives in its own folder under `presentations/` and uses a shared library (`src/manim_workspace`)
-for the house style and common building blocks. The `mw` command works in this checkout
-and in separate content repositories. See [README.md](README.md) for the tag-pinned setup.
+lives in its own folder under `presentations/` in a separate content repository and uses
+the shared library (`src/manim_workspace`) for styles and building blocks. See
+[README.md](README.md) for the tag-pinned setup.
 
 Owner: Marc Hanheide. Write all on-screen text, comments and docs in **British English**, and
 **do not use em dashes** (use commas, colons or full stops instead).
@@ -19,7 +19,7 @@ Owner: Marc Hanheide. Write all on-screen text, comments and docs in **British E
 ```
 pyproject.toml            uv project; dependencies pinned here (see "Versions")
 .claude/skills/storyboard/  the storyboard skill: how to develop a storyboard with Marc
-                          (SKILL.md, references/visual-vocabulary.md, references/example-storyboard.md)
+                          (SKILL.md, references/visual-vocabulary.md)
 src/manim_workspace/      shared library, imported by every presentation
   theme.py                the styles ("dark", "light", "lcas"): colours, fonts, footer, safe area
   components.py           T(), heading(), bullets(), card(), stat_card(), uniform_row(), icon_point(),
@@ -29,7 +29,7 @@ src/manim_workspace/      shared library, imported by every presentation
   assets/logos/           University of Lincoln and L-CAS logos (white and blue) used by "lcas"
   templates/_template/    bundled starter copied by `mw new`
   cli.py                  the `mw` command
-presentations/            content workspace (normally in a separate repository)
+presentations/            content workspace (in the presentations repository)
   <name>/                 one folder per presentation (kebab-case)
     presentation.toml     title, description, style, scene file, ordered list of scenes
     storyboard.md         the plan: audience, message, scene-by-scene intent, facts with sources
@@ -38,7 +38,7 @@ presentations/            content workspace (normally in a separate repository)
     media/ slides/ exports/   generated output (git-ignored, never edit by hand)
 ```
 
-## Commands (always run from the repository root, always via `uv run`)
+## Commands (run from the content repository root via `uv run`)
 
 | Command | What it does |
 |---|---|
@@ -112,9 +112,6 @@ Rules so a presentation works in any style:
   style's own title page (lcas: blue band, crest, spaced capitals, optional `image=` photo).
 - If a presentation is meant for more than one style, run `mw check` in each.
 
-`presentations/style-gallery` shows every component; `uv run mw check style-gallery --style X`
-previews a style.
-
 ## Writing scenes
 
 ```python
@@ -157,7 +154,7 @@ class MyScene(ThemedSlide):          # ThemedCameraSlide for zooms, ThemedThreeD
   `frame.animate.scale(s).move_to(p)` and `Restore(frame)`. Stroke widths scale with the zoom,
   and text added while zoomed must be scaled by `s` to look normal.
 - **`Text` indexing skips whitespace**: `Text("a b")[1]` is "b". Useful for revealing tokens
-  of a pre-laid-out paragraph (`components.wrap()` + slicing), as in `llm-explainer`.
+  of a pre-laid-out paragraph (`components.wrap()` + slicing).
 - **Captions crossfading** look messy; `self.caption()` already fades out, then in.
 - **Arcs between labels**: `CubicBezier(a, a + UP*h, b + UP*h, b)` gives clean "rainbow"
   arcs above a row; `ArcBetweenPoints` bulges in a direction that depends on point order.

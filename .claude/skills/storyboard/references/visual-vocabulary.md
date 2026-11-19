@@ -2,8 +2,7 @@
 
 How to describe what is on screen so it maps onto this workspace. Name these components in
 a scene's **On screen** and **Build notes** fields. Everything listed exists in
-`src/manim_workspace` (see `presentations/style-gallery` for each one rendered in every
-style) or is standard Manim.
+the `manim_workspace` package or is standard Manim.
 
 ## Content type to component
 
@@ -15,10 +14,10 @@ style) or is standard Manim.
 | Key numbers | `stat_card(value, label, strong=)` in a `uniform_row(...)` | one `strong=True` card for the headline number |
 | A list with short explanations | `icon_point(icon, title, text)` stacked | max 4 or 5 items |
 | Plain list | `bullets(lines, numbered=, marker=)` or `self.bullet_slide(...)` | each bullet a beat |
-| "What it is / is not" contrast | `bullets(..., marker="✕")` inside a `theme.SURFACE_STRONG` box next to an icon list | see style-gallery `Proposal` |
+| "What it is / is not" contrast | `bullets(..., marker="✕")` inside a `theme.SURFACE_STRONG` box next to an icon list | distinguish the two lists visually |
 | Emphasis of a few labels | `highlight_box(text, colour)` | `theme.POSITIVE` / `PRIMARY` / `NEGATIVE` |
 | Proportions or probabilities | `bar_chart([(label, value), ...])` | values 0 to 1 |
-| Tokens, tags, categories | `chip(text, colour)` | see llm-explainer |
+| Tokens, tags, categories | `chip(text, colour)` | keep labels short |
 | Running explanation | `self.caption(text)` | one caption at a time, about 12 words max |
 | A framed area (chat window, panel) | `panel(width, height)` | |
 | Functions, curves, data | Manim `Axes` + `axes.plot(...)` | keep curves inside the y range |
@@ -61,7 +60,7 @@ what the audience should notice.
 - A video: animation run times of 1 to 3 seconds per change, then a pause long enough to
   read (about 0.3 seconds per word of new on-screen text).
 - First appearance of a new idea gets a slow, single animation; repeats can be fast.
-- Speed up deliberately to show "and so on" (the llm-explainer generation loop slows for
+- Speed up deliberately to show "and so on" (a generation loop can slow for
   the first tokens, then accelerates).
 
 ## Anti-patterns
