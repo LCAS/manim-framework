@@ -8,7 +8,8 @@ for humans working with them. Read this whole file before changing anything.
 A workspace for **Manim Community** animations that become **interactive slide decks**
 (via manim-slides, exported to HTML/RevealJS or PowerPoint) or **videos**. Each presentation
 lives in its own folder under `presentations/` and uses a shared library (`src/manim_workspace`)
-for the house style and common building blocks. The `mw` command drives everything.
+for the house style and common building blocks. The `mw` command works in this checkout
+and in separate content repositories. See [README.md](README.md) for the tag-pinned setup.
 
 Owner: Marc Hanheide. Write all on-screen text, comments and docs in **British English**, and
 **do not use em dashes** (use commas, colons or full stops instead).
@@ -25,10 +26,10 @@ src/manim_workspace/      shared library, imported by every presentation
                           highlight_box(), fit_below(), bar_chart(), chip(), panel(), wrap(), ...
   scenes.py               ThemedSlide, ThemedCameraSlide, ThemedThreeDSlide (+ title_slide(),
                           caption(), clear_all(), bullet_slide(), show_chrome())
-  assets/logos/           University of Lincoln and L-CAS logos (white and navy) used by "lcas"
+  assets/logos/           University of Lincoln and L-CAS logos (white and blue) used by "lcas"
+  templates/_template/    bundled starter copied by `mw new`
   cli.py                  the `mw` command
-presentations/
-  _template/              copied by `mw new`; do not render or edit for a specific talk
+presentations/            content workspace (normally in a separate repository)
   <name>/                 one folder per presentation (kebab-case)
     presentation.toml     title, description, style, scene file, ordered list of scenes
     storyboard.md         the plan: audience, message, scene-by-scene intent, facts with sources
@@ -50,8 +51,8 @@ presentations/
 | `uv run mw present <name>` | render (720p) and open the manim-slides presenter window |
 | `uv run mw video <name>` | render all scenes at 1080p and join them into `exports/<name>.mp4` |
 
-`<name>` can also be a path to the presentation folder. Every command except `list` and `new`
-accepts `--style dark|light|lcas` to override the style in `presentation.toml` for that run;
+`<name>` can also be a path to the presentation folder. `check`, `render`, `slides`,
+`present` and `video` accept `--style dark|light|lcas` to override the style for that run;
 outputs then get a `-<style>` suffix (e.g. `exports/check/Intro-light.png`). Never install packages with pip; use
 `uv add <package>` (it updates `pyproject.toml` and `uv.lock`). Never touch `.venv` directly.
 
@@ -92,7 +93,7 @@ Three styles are defined in `src/manim_workspace/theme.py` (`STYLES`):
 |---|---|---|
 | `dark` | near-black background, Inter, yellow accent | explainer videos, the default |
 | `light` | off-white background, Inter, blue and orange | general talks, printed handouts |
-| `lcas` | white background, Lincoln navy (#002D5F), Calibri (Carlito fallback), navy footer band with University of Lincoln and L-CAS logos, spaced-capitals title slide | University of Lincoln and L-CAS talks |
+| `lcas` | white background, Lincoln blue (#002D5F), Calibri (Carlito fallback), blue footer band with University of Lincoln and L-CAS logos, spaced-capitals title slide | University of Lincoln and L-CAS talks |
 
 The style is set by `style = "..."` in `presentation.toml` (`mw new --style lcas` fills it in).
 A scene class may also set `style = "..."` (used when rendering directly, e.g. with Sideview);
@@ -108,7 +109,7 @@ Rules so a presentation works in any style:
   takes the bottom 1.4 units). `fit_below(group, heading)` places a group under the heading
   and shrinks it to fit; use it for rows of cards and lists.
 - `heading()` is centred in dark/light and top-left in lcas; `title_slide()` draws each
-  style's own title page (lcas: navy band, crest, spaced capitals, optional `image=` photo).
+  style's own title page (lcas: blue band, crest, spaced capitals, optional `image=` photo).
 - If a presentation is meant for more than one style, run `mw check` in each.
 
 `presentations/style-gallery` shows every component; `uv run mw check style-gallery --style X`

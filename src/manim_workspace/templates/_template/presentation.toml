@@ -1,0 +1,6 @@
+# Metadata read by `uv run mw ...`
+title = "{{TITLE}}"
+description = "One sentence on what this presentation is for, who the audience is, and where it is given."
+style = "{{STYLE}}"                # dark, light or lcas (override with --style)
+file = "main.py"                 # scene file, relative to this folder
+scenes = ["Intro", "MainIdea"]   # rendered and played in this order

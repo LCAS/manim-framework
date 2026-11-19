@@ -253,7 +253,7 @@ def icon_point(icon: str | Mobject, title: str, text: str = "", width: float = 6
 
 def highlight_box(text: str, color=None, width: float = 2.6, height: float = 1.6,
                   size: float = 28) -> VGroup:
-    """A filled rounded box with centred white text (green/navy/red highlights in lcas)."""
+    """A filled rounded box with centred white text (green/blue/red highlights in lcas)."""
     box = RoundedRectangle(width=width, height=height, corner_radius=0.22,
                            stroke_color=theme.TEXT, stroke_width=1)
     box.set_fill(_c(color, theme.PRIMARY), 1)

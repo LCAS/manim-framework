@@ -2,9 +2,10 @@
 
 Animated presentations and explainer videos built with
 [Manim Community](https://www.manim.community/) and
-[manim-slides](https://manim-slides.readthedocs.io/). Each presentation is a folder under
-`presentations/`; a shared library gives every talk the same look; the `mw` command renders,
-checks and exports them. The same scene code produces an interactive deck and a video.
+[manim-slides](https://manim-slides.readthedocs.io/). This repository provides the reusable
+Python library, styles, starter template and `mw` CLI. Keep your talks and their assets in
+`presentations/` in a separate repository that depends on the framework. The same scene code
+produces an interactive deck and a video.
 
 Working with an AI agent? Point it at [AGENTS.md](AGENTS.md) (Claude Code picks it up through
 `CLAUDE.md` automatically).
@@ -18,14 +19,42 @@ brew install cairo pango pkg-config ffmpeg
 brew install --cask mactex-no-gui
 # fonts: Inter for dark/light; Calibri (comes with Microsoft Office) or Carlito for lcas
 brew install --cask font-inter font-carlito
-
-# Python environment (uv reads pyproject.toml and uv.lock)
-uv sync
-uv run mw list
 ```
 
 On Linux the equivalents are `libcairo2-dev libpango1.0-dev pkg-config ffmpeg texlive
 texlive-latex-extra dvisvgm`.
+
+## Use `mw` in a separate repository
+
+Once `v0.1.0` is published on the framework repository, run this from the root of a new
+content repository:
+
+```bash
+uvx --python 3.13 --from 'git+https://github.com/marc-hanheide/manim-workspace.git@v0.1.0' mw init --tag v0.1.0
+uv sync
+uv run mw new my-talk --style lcas
+```
+
+`mw init` writes a `pyproject.toml` pinned to that Git tag, creates `presentations/`, and
+adds a `.gitignore` if there isn't one. For an existing uv project, keep its `pyproject.toml`
+and run `uv add 'manim-workspace @ git+https://github.com/marc-hanheide/manim-workspace.git@v0.1.0'`
+instead. Move each talk's source and assets into `presentations/<name>/`; keep generated
+`media/`, `slides/`, `exports/` and `.preview/` out of Git. Add any talk-specific Python
+dependencies to the content project and commit its `pyproject.toml` and `uv.lock`.
+
+Run `uv run mw` from the content repository. `mw` finds the nearest parent containing
+`pyproject.toml` and `presentations/`, or uses `MW_ROOT` if set. Presentation commands also
+accept a direct path to a folder containing `presentation.toml`. You don't need a framework
+checkout or a copy of `_template` in the content repository. If you want the editor tasks or
+storyboard skill there, copy [`.vscode/`](.vscode/) and
+[`.claude/skills/storyboard/`](.claude/skills/storyboard/) from the matching framework tag.
+
+For framework development, run `uv sync` in this checkout. To test a talk that does not
+need extra Python dependencies, run `uv run mw check /path/to/content/presentations/my-talk`
+from this checkout. This leaves the content project's dependency and lockfile alone.
+
+When publishing, tag the audited, framework-only history. Removing talks from the working
+tree or excluding them from Python packages does not remove them from Git history.
 
 ## Styles
 
@@ -35,18 +64,17 @@ texlive-latex-extra dvisvgm`.
 |---|---|
 | `dark` | near-black background, Inter, yellow accent (default) |
 | `light` | off-white background, Inter, blue and orange accents |
-| `lcas` | University of Lincoln / L-CAS template: white, Lincoln navy, Calibri, navy footer band with logos, spaced-capitals title page |
+| `lcas` | University of Lincoln / L-CAS template: white, Lincoln blue (`#002D5F`), Calibri, blue footer band with logos, spaced-capitals title page |
 
 Set `style = "lcas"` in a presentation's `presentation.toml` (or `mw new NAME --style lcas`),
 or try another style for one run with `--style`, e.g. `uv run mw check my-talk --style light`.
-`presentations/style-gallery` shows every building block in every style. The logos in
-`src/manim_workspace/assets/logos/` were cut from a slide screenshot; replace them with
-official artwork (same file names) for sharper output.
+`presentations/style-gallery` shows every building block in each style. The framework ships
+Lincoln blue and white logo variants made from the supplied source artwork.
 
 ## Everyday use
 
 ```bash
-uv run mw new my-talk --title "My Talk" --style lcas   # copy presentations/_template
+uv run mw new my-talk --title "My Talk" --style lcas   # use the bundled template
 # plan in presentations/my-talk/storyboard.md (with the storyboard skill), write scenes in main.py
 uv run mw storyboard my-talk                # check the storyboard: timing, scenes, facts
 uv run mw check my-talk                     # fast render + contact sheet of frames
@@ -59,6 +87,7 @@ uv run mw video my-talk                     # 1080p video -> exports/my-talk.mp4
 
 | Command | Purpose | Output |
 |---|---|---|
+| `mw init [--tag TAG]` | set up a separate presentations workspace | `pyproject.toml`, `presentations/`, `.gitignore` |
 | `mw list` | list presentations | |
 | `mw new NAME [--title] [--style]` | new presentation from the template | `presentations/NAME/` |
 | `mw storyboard NAME [--strict]` | check `storyboard.md` (timing, scene list, facts, house style) | report |
@@ -68,8 +97,8 @@ uv run mw video my-talk                     # 1080p video -> exports/my-talk.mp4
 | `mw slides NAME [--to html/pptx/pdf/zip] [--one-file] [--open]` | export a deck (1080p) | `exports/NAME.*` |
 | `mw video NAME [-q]` | all scenes joined into one video (1080p) | `exports/NAME.mp4` |
 
-Quality flags: `l` 480p15, `m` 720p30, `h` 1080p60, `k` 4K. All commands except `list` and
-`new` take `--style dark|light|lcas` to override the presentation's style for one run.
+Quality flags: `l` 480p15, `m` 720p30, `h` 1080p60, `k` 4K. `check`, `render`, `present`,
+`slides` and `video` take `--style dark|light|lcas` to override the style for one run.
 
 ### Which output to use for a talk
 
@@ -79,15 +108,6 @@ Quality flags: `l` 480p15, `m` 720p30, `h` 1080p60, `k` 4K. All commands except 
   slides; use desktop PowerPoint or Keynote (PowerPoint Online may not autoplay).
 - **Presenter window** (`mw present`): the most responsive option when presenting from this Mac.
 - **Video** (`mw video`): for sharing, recording or embedding.
-
-## Presentations
-
-| Folder | What |
-|---|---|
-| `presentations/_template` | starting point used by `mw new` |
-| `presentations/llm-explainer` | how a chatbot answers "What is the Cambridge Society of Lincoln?" (lay talk) |
-| `presentations/backprop` | one backpropagation step: wide view, zoom into a neuron, zoom out |
-| `presentations/style-gallery` | every shared building block (cards, stats, icon lists, highlights) in the lcas style |
 
 ## Anatomy of a presentation
 

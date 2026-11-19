@@ -134,7 +134,7 @@ class _Helpers:
         text = Group(*lines).arrange(DOWN, aligned_edge=LEFT, buff=0.3)
         text[0].shift(UP * 0.1)
         text.move_to([left, (top + bottom) / 2 - 0.05, 0], aligned_edge=LEFT)
-        lcas = ImageMobject(theme.logo("lcas", "white" if image else "navy")).set_height(1.05)
+        lcas = ImageMobject(theme.logo("lcas", "white" if image else "blue")).set_height(1.05)
         lcas.move_to([fw / 2 - 0.2, -fh / 2 + 0.15, 0], aligned_edge=DOWN + RIGHT)
         self.play(*[FadeIn(m) for m in items], FadeIn(band), FadeIn(lcas))
         self.play(FadeIn(crest), Write(rule), LaggedStart(*[FadeIn(m, shift=RIGHT * 0.2) for m in text],

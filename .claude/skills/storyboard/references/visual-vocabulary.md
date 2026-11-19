@@ -9,7 +9,7 @@ style) or is standard Manim.
 
 | Content | Component | Notes |
 |---|---|---|
-| Opening slide | `self.title_slide(title, subtitle, footer, image=)` | lcas: navy band, crest, spaced capitals, optional background photo |
+| Opening slide | `self.title_slide(title, subtitle, footer, image=)` | lcas: Lincoln blue band, crest, spaced capitals, optional background photo |
 | Slide heading | `heading(text, subtitle)` | centred in dark/light, top left in lcas |
 | 2 to 4 parallel ideas | `card(title, body, icon=)` in a `uniform_row(...)` | one card per idea, revealed one per beat |
 | Key numbers | `stat_card(value, label, strong=)` in a `uniform_row(...)` | one `strong=True` card for the headline number |

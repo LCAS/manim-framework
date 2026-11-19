@@ -24,6 +24,7 @@ from manim import (
 
 ASSETS = Path(__file__).parent / "assets"
 DEFAULT_STYLE = "dark"
+LINCOLN_BLUE = "#002D5F"
 
 # Every style defines the same keys.
 STYLES: dict[str, dict] = {
@@ -54,11 +55,11 @@ STYLES: dict[str, dict] = {
     "lcas": dict(
         BACKGROUND="#FFFFFF",
         TEXT="#1A1A1A", HEADING="#000000", MUTED="#404040", SUBTLE="#595959", FAINT="#C9D3DF",
-        PRIMARY="#002D5F", PRIMARY_DARK="#001E40",       # Lincoln navy
+        PRIMARY=LINCOLN_BLUE, PRIMARY_DARK=LINCOLN_BLUE,
         ACCENT="#127B00", POSITIVE="#127B00", NEGATIVE="#941100",
         SURFACE="#E8EFF7", SURFACE_TEXT="#404040",       # light blue-grey cards
-        SURFACE_STRONG="#002D5F", SURFACE_STRONG_TEXT="#FFFFFF",
-        PALETTE=["#002D5F", "#127B00", "#941100", "#3D6FA8", "#0F7C82", "#C28A00",
+        SURFACE_STRONG=LINCOLN_BLUE, SURFACE_STRONG_TEXT="#FFFFFF",
+        PALETTE=[LINCOLN_BLUE, "#127B00", "#941100", "#3D6FA8", "#0F7C82", "#C28A00",
                  "#6A4C93", "#6B7280"],
         FONTS=["Calibri", "Carlito", "Open Sans", "Inter", "Helvetica Neue", "DejaVu Sans"],
         UPPERCASE_TITLE=True, FOOTER=True,
@@ -82,7 +83,7 @@ PALETTE: list = []
 FONTS: list = []
 UPPERCASE_TITLE = False
 FOOTER = False
-FOOTER_HEIGHT = 1.42    # navy band at the bottom (lcas)
+FOOTER_HEIGHT = 1.42    # Lincoln blue band at the bottom (lcas)
 SAFE_TOP = 3.7          # content area: SAFE_BOTTOM <= y <= SAFE_TOP
 SAFE_BOTTOM = -3.7
 CAPTION_Y = -3.55       # centre line of captions
@@ -132,12 +133,10 @@ def font() -> str:
 
 
 def logo(name: str, variant: str | None = None) -> Path:
-    """Path to a logo PNG: name in {"uol_footer", "uol_crest", "lcas"}, variant "white" or "navy".
-
-    Replace the files in src/manim_workspace/assets/logos/ with official, higher
-    resolution artwork (same names) for sharper output.
-    """
-    variant = variant or ("navy" if NAME != "dark" else "white")
+    """Path to a logo PNG: `uol_footer`, `uol_crest` or `lcas`, in `white` or `blue`."""
+    variant = variant or ("blue" if NAME != "dark" else "white")
+    if variant == "navy":  # Compatibility with presentations using the old variant name.
+        variant = "blue"
     return ASSETS / "logos" / f"{name}_{variant}.png"
 
 

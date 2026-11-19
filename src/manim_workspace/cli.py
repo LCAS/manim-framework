@@ -1,6 +1,6 @@
 """``mw``: command-line helper for the presentations workspace.
 
-Run ``uv run mw --help``. Every command takes a presentation name (folder in
+Run ``uv run mw --help``. Presentation commands take a name (folder in
 ``presentations/``) or a path to a presentation folder, so VS Code tasks can
 pass ``${fileDirname}``.
 """
@@ -8,28 +8,36 @@ pass ``${fileDirname}``.
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import shutil
 import subprocess
 import sys
 import tomllib
+from importlib.metadata import version
+from importlib.resources import as_file, files
 from pathlib import Path
 
 QUALITY = {"l": "-ql", "m": "-qm", "h": "-qh", "p": "-qp", "k": "-qk"}
 STYLES = ["dark", "light", "lcas"]   # keep in sync with theme.STYLES
-TEMPLATE = "_template"
+FRAMEWORK_URL = "https://github.com/marc-hanheide/manim-workspace.git"
 
 
 # ------------------------------------------------------------------ discovery
 def repo_root() -> Path:
     env = os.environ.get("MW_ROOT")
     if env:
-        return Path(env).resolve()
-    for d in [Path.cwd(), *Path.cwd().parents]:
+        root = Path(env).resolve()
+        if not (root / "presentations").is_dir():
+            sys.exit(f"mw: MW_ROOT={root} does not contain a presentations/ directory.")
+        return root
+    cwd = Path.cwd()
+    for d in [cwd, *cwd.parents]:
         if (d / "presentations").is_dir() and (d / "pyproject.toml").is_file():
             return d
-    return Path(__file__).resolve().parents[2]
+    sys.exit("mw: no presentation workspace found. Run `mw init` in a new directory, "
+             "or set MW_ROOT to the directory containing presentations/.")
 
 
 def presentations_dir() -> Path:
@@ -67,8 +75,13 @@ def set_style(a, meta: dict) -> str:
     return f"-{chosen}" if chosen != meta["style"] else ""
 
 
+def display_path(path: Path) -> Path:
+    cwd = Path.cwd()
+    return path.relative_to(cwd) if path.is_relative_to(cwd) else path
+
+
 def run(cmd: list[str], cwd: Path) -> None:
-    print("$", " ".join(cmd), f"   (in {cwd.relative_to(repo_root()) if cwd.is_relative_to(repo_root()) else cwd})")
+    print("$", " ".join(cmd), f"   (in {display_path(cwd)})")
     r = subprocess.run(cmd, cwd=cwd)
     if r.returncode:
         sys.exit(r.returncode)
@@ -211,18 +224,47 @@ def cmd_storyboard(a):
         sys.exit(1)
 
 
+def cmd_init(a):
+    root = Path.cwd()
+    project = root / "pyproject.toml"
+    if project.exists() or project.is_symlink():
+        sys.exit("mw: pyproject.toml already exists. Add the framework dependency to it instead.")
+    content = root / "presentations"
+    content.mkdir(exist_ok=True)
+    (content / ".gitkeep").touch(exist_ok=True)
+    dependency = f"manim-workspace @ git+{FRAMEWORK_URL}@{a.tag}"
+    with project.open("x", encoding="utf-8") as f:
+        f.write('[project]\nname = "presentation-workspace"\nversion = "0.1.0"\n'
+                'requires-python = ">=3.13"\n'
+                f"dependencies = [{json.dumps(dependency)}]\n")
+    try:
+        with (root / ".gitignore").open("x", encoding="utf-8") as f:
+            f.write(".venv/\n__pycache__/\n.DS_Store\nmedia/\nslides/\nexports/\n.preview/\n")
+    except FileExistsError:
+        print("Kept existing .gitignore. Check that media/, slides/, exports/ and .preview/ are ignored.")
+    print("Workspace ready. Run `uv sync`, then `uv run mw new my-talk`.")
+
+
 def cmd_new(a):
-    src = presentations_dir() / TEMPLATE
+    if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", a.name):
+        sys.exit("mw: use a kebab-case name such as my-talk.")
     dst = presentations_dir() / a.name
-    if dst.exists():
+    if dst.exists() or dst.is_symlink():
         sys.exit(f"mw: {dst} already exists")
-    shutil.copytree(src, dst, ignore=shutil.ignore_patterns("media", "slides", "exports", "__pycache__"))
+    template = files("manim_workspace").joinpath("templates", "_template")
+    with as_file(template) as src:
+        shutil.copytree(src, dst, ignore=shutil.ignore_patterns("__pycache__"))
     title = a.title or a.name.replace("-", " ").title()
-    for f in [dst / "presentation.toml", dst / "main.py", dst / "storyboard.md"]:
-        if f.exists():
-            f.write_text(f.read_text().replace("{{TITLE}}", title).replace("{{NAME}}", a.name)
-                         .replace("{{STYLE}}", a.style))
-    print(f"Created {dst.relative_to(repo_root())}. Next: edit storyboard.md, then `uv run mw check {a.name}`")
+    for filename, text_title in [("presentation.toml", json.dumps(title, ensure_ascii=False)),
+                                 ("main.py", repr(title))]:
+        f = dst / filename
+        text = f.read_text(encoding="utf-8").replace("{{STYLE}}", a.style).replace('"{{TITLE}}"', text_title)
+        f.write_text(text, encoding="utf-8")
+    f = dst / "storyboard.md"
+    values = {"NAME": a.name, "TITLE": title}
+    text = re.sub(r"\{\{(NAME|TITLE)\}\}", lambda m: values[m[1]], f.read_text(encoding="utf-8"))
+    f.write_text(text, encoding="utf-8")
+    print(f"Created {display_path(dst)}. Next: edit storyboard.md, then `uv run mw check {a.name}`")
 
 
 def cmd_render(a):
@@ -267,7 +309,7 @@ def cmd_check(a):
         sheet = out_dir / f"{scene}{suffix}.png"
         subprocess.run([ffmpeg, "-v", "error", "-y", "-pattern_type", "glob", "-i", str(tmp / "f*.png"),
                         "-vf", f"tile={cols}x{rows}:padding=6:color=gray", str(sheet)], check=True)
-        print(f"{scene}: {dur:.1f}s, {n} frames at every {dur / n:.1f}s -> {sheet.relative_to(repo_root())}")
+        print(f"{scene}: {dur:.1f}s, {n} frames at every {dur / n:.1f}s -> {display_path(sheet)}")
 
 
 def cmd_video(a):
@@ -287,7 +329,7 @@ def cmd_video(a):
         lst.write_text("".join(f"file '{v}'\n" for v in vids))
         subprocess.run([need("ffmpeg"), "-v", "error", "-y", "-f", "concat", "-safe", "0",
                         "-i", str(lst), "-c", "copy", str(out)], check=True)
-    print(f"Video: {out.relative_to(repo_root())}")
+    print(f"Video: {display_path(out)}")
 
 
 def cmd_slides(a):
@@ -308,7 +350,7 @@ def cmd_slides(a):
     if a.open:
         cmd.append("--open")
     run(cmd, pres)
-    print(f"Deck: {out.relative_to(repo_root())}")
+    print(f"Deck: {display_path(out)}")
 
 
 def slides_render(pres: Path, meta: dict, q: str) -> None:
@@ -328,6 +370,8 @@ def cmd_present(a):
 # ------------------------------------------------------------------ entry point
 def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(prog="mw", description="Manim presentations workspace helper")
+    framework_version = version("manim-workspace")
+    p.add_argument("--version", action="version", version=f"%(prog)s {framework_version}")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     def pres_arg(sp):
@@ -338,7 +382,11 @@ def main(argv: list[str] | None = None) -> None:
     sp = sub.add_parser("list", help="list presentations")
     sp.set_defaults(func=cmd_list)
 
-    sp = sub.add_parser("new", help="create a presentation from presentations/_template")
+    sp = sub.add_parser("init", help="set up a separate presentations workspace in this directory")
+    sp.add_argument("--tag", default=f"v{framework_version}", help="framework Git tag to pin")
+    sp.set_defaults(func=cmd_init)
+
+    sp = sub.add_parser("new", help="create a presentation from the bundled template")
     sp.add_argument("name", help="folder name, kebab-case, e.g. llm-explainer")
     sp.add_argument("--title")
     sp.add_argument("--style", choices=STYLES, default="dark")
