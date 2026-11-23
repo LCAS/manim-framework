@@ -40,7 +40,7 @@ STYLES: dict[str, dict] = {
         UPPERCASE_TITLE=False, FOOTER=False,
     ),
     "light": dict(
-        BACKGROUND="#FAFAF7",
+        BACKGROUND="#FFFFFF",
         TEXT="#1B1F24", HEADING="#0B0D10", MUTED="#3F4650", SUBTLE="#6A737D", FAINT="#D0D5DB",
         PRIMARY="#2563C9", PRIMARY_DARK="#1A3E7A",
         ACCENT="#E8590C", POSITIVE="#2B8A3E", NEGATIVE="#C92A2A",
