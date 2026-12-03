@@ -2,7 +2,8 @@
 
 Every presentation scene should subclass one of these. They work both as
 interactive slides (``mw slides``) and as plain videos (``mw video``):
-``self.next_slide()`` marks a pause in a deck and is simply ignored in a video.
+``self.next_slide()`` marks a pause in a deck; in a video made with ``mw video`` it
+holds the frame for ``--pause`` seconds (default 2).
 
 Style: set ``style = "light"`` (or "dark", "lcas") on the class, or
 ``style = "..."`` in presentation.toml; ``mw ... --style NAME`` overrides both.
@@ -37,6 +38,14 @@ class _Helpers:
         self.chrome = self._make_chrome()
         if self.chrome is not None:
             self.add(self.chrome)
+
+    def next_slide(self, *args, **kwargs):
+        """A pause in the deck. In `mw video` (MW_VIDEO_PAUSE set) it also holds the frame
+        for that many seconds, except before anything has been shown."""
+        pause = float(os.environ.get("MW_VIDEO_PAUSE") or 0)
+        if pause > 0 and getattr(self.renderer, "num_plays", 0) > 0:
+            self.wait(pause)
+        return super().next_slide(*args, **kwargs)
 
     def _save_slides(self, *args, **kwargs):
         # With `-s` (last frame only) no videos exist, so there are no slides to save.
