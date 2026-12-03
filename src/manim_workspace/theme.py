@@ -37,7 +37,7 @@ STYLES: dict[str, dict] = {
         SURFACE_STRONG=BLUE_E, SURFACE_STRONG_TEXT=WHITE,  # highlighted card
         PALETTE=[BLUE_D, TEAL, GREEN_C, GOLD, ORANGE, RED_C, PURPLE_B, GREY_C],
         FONTS=["Inter", "Helvetica Neue", "Helvetica", "DejaVu Sans"],
-        UPPERCASE_TITLE=False, FOOTER=False,
+        UPPERCASE_TITLE=False, FOOTER=False, LCAS_LOGO=False,
     ),
     "light": dict(
         BACKGROUND="#FFFFFF",
@@ -49,7 +49,7 @@ STYLES: dict[str, dict] = {
         PALETTE=["#2563C9", "#0C8599", "#2B8A3E", "#E67700", "#E8590C", "#C92A2A",
                  "#7048E8", "#495057"],
         FONTS=["Inter", "Helvetica Neue", "Helvetica", "DejaVu Sans"],
-        UPPERCASE_TITLE=False, FOOTER=False,
+        UPPERCASE_TITLE=False, FOOTER=False, LCAS_LOGO=False,
     ),
     # University of Lincoln / L-CAS corporate look, sampled from Marc's PowerPoint template
     "lcas": dict(
@@ -62,9 +62,11 @@ STYLES: dict[str, dict] = {
         PALETTE=[LINCOLN_BLUE, "#127B00", "#941100", "#3D6FA8", "#0F7C82", "#C28A00",
                  "#6A4C93", "#6B7280"],
         FONTS=["Calibri", "Carlito", "Open Sans", "Inter", "Helvetica Neue", "DejaVu Sans"],
-        UPPERCASE_TITLE=True, FOOTER=True,
+        UPPERCASE_TITLE=True, FOOTER=True, LCAS_LOGO=True,
     ),
 }
+# University of Lincoln look without the L-CAS logo (e.g. teaching material)
+STYLES["uol"] = dict(STYLES["lcas"], LCAS_LOGO=False)
 
 # ---------------------------------------------------------------- shared sizes (Manim font_size)
 TITLE_SIZE = 56
@@ -83,6 +85,7 @@ PALETTE: list = []
 FONTS: list = []
 UPPERCASE_TITLE = False
 FOOTER = False
+LCAS_LOGO = False
 FOOTER_HEIGHT = 1.42    # Lincoln blue band at the bottom (lcas)
 SAFE_TOP = 3.7          # content area: SAFE_BOTTOM <= y <= SAFE_TOP
 SAFE_BOTTOM = -3.7

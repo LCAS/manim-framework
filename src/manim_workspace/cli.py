@@ -20,7 +20,7 @@ from importlib.resources import as_file, files
 from pathlib import Path
 
 QUALITY = {"l": "-ql", "m": "-qm", "h": "-qh", "p": "-qp", "k": "-qk"}
-STYLES = ["dark", "light", "lcas"]   # keep in sync with theme.STYLES
+STYLES = ["dark", "light", "lcas", "uol"]   # keep in sync with theme.STYLES
 FRAMEWORK_URL = "https://github.com/marc-hanheide/manim-workspace.git"
 
 
@@ -377,7 +377,7 @@ def main(argv: list[str] | None = None) -> None:
     def pres_arg(sp):
         sp.add_argument("presentation", help="name in presentations/ or path to its folder")
         sp.add_argument("--style", choices=STYLES,
-                        help="override the style in presentation.toml (dark, light, lcas)")
+                        help="override the style in presentation.toml (dark, light, lcas, uol)")
 
     sp = sub.add_parser("list", help="list presentations")
     sp.set_defaults(func=cmd_list)
