@@ -92,7 +92,7 @@ uv run mw video my-talk                     # 1080p video -> exports/my-talk.mp4
 | `mw render NAME [SCENE...] [-q l/m/h/k] [-s] [-n A,B] [-p]` | render videos (`-s` last frame, `-n` animation range) | `media/` |
 | `mw present NAME [-q]` | render and present in the manim-slides window | |
 | `mw slides NAME [--to html/pptx/pdf/zip] [--one-file] [--open]` | export a deck (1080p) | `exports/NAME.*` |
-| `mw video NAME [-q]` | all scenes joined into one video (1080p) | `exports/NAME.mp4` |
+| `mw video NAME [-q] [--pause S]` | all scenes joined into one video (1080p), holding S seconds (default 2) at each `next_slide()` | `exports/NAME.mp4` |
 
 Quality flags: `l` 480p15, `m` 720p30, `h` 1080p60, `k` 4K. `check`, `render`, `present`,
 `slides` and `video` take `--style dark|light|lcas` to override the style for one run.

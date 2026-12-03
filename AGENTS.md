@@ -49,7 +49,7 @@ presentations/            content workspace (in the presentations repository)
 | `uv run mw render <name> [Scene ...] [-q l\|m\|h\|k] [-s] [-n 3,7]` | render videos; `-s` last frame only, `-n` only animations 3 to 7 |
 | `uv run mw slides <name> [--to html\|pptx\|pdf] [--one-file]` | render with manim-slides (1080p) and export a deck to `exports/` |
 | `uv run mw present <name>` | render (720p) and open the manim-slides presenter window |
-| `uv run mw video <name>` | render all scenes at 1080p and join them into `exports/<name>.mp4` |
+| `uv run mw video <name> [--pause S]` | render all scenes at 1080p and join them into `exports/<name>.mp4`, holding S seconds (default 2) at each `next_slide()` |
 
 `<name>` can also be a path to the presentation folder. `check`, `render`, `slides`,
 `present` and `video` accept `--style dark|light|lcas` to override the style for that run;
@@ -131,9 +131,10 @@ class MyScene(ThemedSlide):          # ThemedCameraSlide for zooms, ThemedThreeD
         self.next_slide()             # ends the loop
 ```
 
-- `self.next_slide()` marks a pause in the deck; in a video it costs nothing, so the same code
-  serves both outputs. Prefer `next_slide()` over long `self.wait()` calls in decks. Put a short
-  `self.wait()` before the end of a scene that will become a video.
+- `self.next_slide()` marks a pause in the deck; in `mw video` it becomes a hold of `--pause`
+  seconds (default 2, `--pause 0` for none), so the same code serves both outputs. Prefer
+  `next_slide()` over long `self.wait()` calls in decks. End a scene with `self.next_slide()`
+  so its last frame is held in a video (a trailing pause adds no slide to the deck).
 - Use `T()` (style font) instead of `Text()`, and colours from `theme` (see "Styles").
 - Use `self.caption()` for running explanations; never place two captions at once.
 - Keep content inside the safe area: `|x| <= theme.SAFE_X` (6.6) and
@@ -164,6 +165,10 @@ class MyScene(ThemedSlide):          # ThemedCameraSlide for zooms, ThemedThreeD
   ("Invalid mode for data type"); Pillow is pinned below 12 for this reason.
 - **`Text.text` loses spaces**; keep the original string if you need to re-wrap text later.
 - **Wrapped text**: `T()` uses `line_spacing=0.8` for multi-line text; Pango's default is cramped.
+- **Speaker notes** go to the slide that *starts* at a `next_slide()` call: write
+  `self.next_slide(notes="...")` at the beginning of the beat the note describes (a call
+  before the first animation is fine), not at its end, or every note is one slide late and the
+  last one is lost. Check with python-pptx after `mw slides --to pptx`.
 - `mw check` renders at 480p/15 fps: thin lines and small text look worse than at 1080p. Judge
   layout there, judge fine detail with `uv run mw render <name> <Scene> -q h -s`.
 
