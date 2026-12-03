@@ -4,7 +4,7 @@ Every presentation scene should subclass one of these. They work both as
 interactive slides (``mw slides``) and as plain videos (``mw video``):
 ``self.next_slide()`` marks a pause in a deck and is simply ignored in a video.
 
-Style: set ``style = "light"`` (or "dark", "lcas") on the class, or
+Style: set ``style = "light"`` (or "dark", "lcas", "uol") on the class, or
 ``style = "..."`` in presentation.toml; ``mw ... --style NAME`` overrides both.
 """
 
@@ -53,10 +53,12 @@ class _Helpers:
         band.set_fill(theme.PRIMARY, 1).move_to([0, -config.frame_height / 2 + h / 2, 0])
         uol = ImageMobject(theme.logo("uol_footer", "white")).set_height(0.56)
         uol.move_to(band).align_to([-config.frame_width / 2 + 0.75, 0, 0], LEFT)
-        lcas = ImageMobject(theme.logo("lcas", "white")).set_height(1.05)
-        lcas.move_to(band).align_to([config.frame_width / 2 - 0.2, 0, 0], RIGHT)
-        lcas.align_to(band, DOWN).shift(UP * 0.12)
-        chrome = Group(band, uol, lcas)
+        chrome = Group(band, uol)
+        if theme.LCAS_LOGO:
+            lcas = ImageMobject(theme.logo("lcas", "white")).set_height(1.05)
+            lcas.move_to(band).align_to([config.frame_width / 2 - 0.2, 0, 0], RIGHT)
+            lcas.align_to(band, DOWN).shift(UP * 0.12)
+            chrome.add(lcas)
         chrome.z_index = -10
         return chrome
 
@@ -102,7 +104,7 @@ class _Helpers:
     def title_slide(self, title: str, subtitle: str | None = None, footer: str | None = None,
                     image: str | Path | None = None):
         """Opening slide in the active style. `image` is an optional background photo (lcas)."""
-        if theme.NAME == "lcas":
+        if theme.FOOTER:
             return self._lcas_title(title, subtitle, footer, image)
         card = title_card(title, subtitle, footer)
         self.play(LaggedStart(*[FadeIn(m, shift=UP * 0.2) for m in card], lag_ratio=0.25))
@@ -134,12 +136,15 @@ class _Helpers:
         text = Group(*lines).arrange(DOWN, aligned_edge=LEFT, buff=0.3)
         text[0].shift(UP * 0.1)
         text.move_to([left, (top + bottom) / 2 - 0.05, 0], aligned_edge=LEFT)
-        lcas = ImageMobject(theme.logo("lcas", "white" if image else "blue")).set_height(1.05)
-        lcas.move_to([fw / 2 - 0.2, -fh / 2 + 0.15, 0], aligned_edge=DOWN + RIGHT)
-        self.play(*[FadeIn(m) for m in items], FadeIn(band), FadeIn(lcas))
+        logos = []
+        if theme.LCAS_LOGO:
+            lcas = ImageMobject(theme.logo("lcas", "white" if image else "blue")).set_height(1.05)
+            lcas.move_to([fw / 2 - 0.2, -fh / 2 + 0.15, 0], aligned_edge=DOWN + RIGHT)
+            logos.append(lcas)
+        self.play(*[FadeIn(m) for m in items], FadeIn(band), *[FadeIn(m) for m in logos])
         self.play(FadeIn(crest), Write(rule), LaggedStart(*[FadeIn(m, shift=RIGHT * 0.2) for m in text],
                                                          lag_ratio=0.3))
-        return Group(*items, band, crest, rule, text, lcas)
+        return Group(*items, band, crest, rule, text, *logos)
 
     def bullet_slide(self, title: str, lines, numbered: bool = False, step: bool = True,
                      subtitle: str | None = None):
