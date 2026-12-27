@@ -21,12 +21,12 @@ pyproject.toml            uv project; dependencies pinned here (see "Versions")
 .claude/skills/storyboard/  the storyboard skill: how to develop a storyboard with Marc
                           (SKILL.md, references/visual-vocabulary.md)
 src/manim_workspace/      shared library, imported by every presentation
-  theme.py                the styles ("dark", "light", "lcas"): colours, fonts, footer, safe area
+  theme.py                the styles ("dark", "light", "lcas", "uol"): colours, fonts, footer, safe area
   components.py           T(), heading(), bullets(), card(), stat_card(), uniform_row(), icon_point(),
                           highlight_box(), fit_below(), bar_chart(), chip(), panel(), wrap(), ...
   scenes.py               ThemedSlide, ThemedCameraSlide, ThemedThreeDSlide (+ title_slide(),
                           caption(), clear_all(), bullet_slide(), show_chrome())
-  assets/logos/           University of Lincoln and L-CAS logos (white and blue) used by "lcas"
+  assets/logos/           University of Lincoln and L-CAS logos (white and blue) used by "lcas" and "uol"
   templates/_template/    bundled starter copied by `mw new`
   cli.py                  the `mw` command
 presentations/            content workspace (in the presentations repository)
@@ -49,10 +49,10 @@ presentations/            content workspace (in the presentations repository)
 | `uv run mw render <name> [Scene ...] [-q l\|m\|h\|k] [-s] [-n 3,7]` | render videos; `-s` last frame only, `-n` only animations 3 to 7 |
 | `uv run mw slides <name> [--to html\|pptx\|pdf] [--one-file]` | render with manim-slides (1080p) and export a deck to `exports/` |
 | `uv run mw present <name>` | render (720p) and open the manim-slides presenter window |
-| `uv run mw video <name>` | render all scenes at 1080p and join them into `exports/<name>.mp4` |
+| `uv run mw video <name> [--pause S]` | render all scenes at 1080p and join them into `exports/<name>.mp4`, holding S seconds (default 2) at each `next_slide()` |
 
 `<name>` can also be a path to the presentation folder. `check`, `render`, `slides`,
-`present` and `video` accept `--style dark|light|lcas` to override the style for that run;
+`present` and `video` accept `--style dark|light|lcas|uol` to override the style for that run;
 outputs then get a `-<style>` suffix (e.g. `exports/check/Intro-light.png`). Never install packages with pip; use
 `uv add <package>` (it updates `pyproject.toml` and `uv.lock`). Never touch `.venv` directly.
 
@@ -87,13 +87,14 @@ belongs there; then re-run `mw check` on every presentation, since they all depe
 
 ## Styles
 
-Three styles are defined in `src/manim_workspace/theme.py` (`STYLES`):
+Four styles are defined in `src/manim_workspace/theme.py` (`STYLES`):
 
 | Style | Look | Use for |
 |---|---|---|
 | `dark` | near-black background, Inter, yellow accent | explainer videos, the default |
 | `light` | off-white background, Inter, blue and orange | general talks, printed handouts |
 | `lcas` | white background, Lincoln blue (#002D5F), Calibri (Carlito fallback), blue footer band with University of Lincoln and L-CAS logos, spaced-capitals title slide | University of Lincoln and L-CAS talks |
+| `uol` | as `lcas`, but without the L-CAS logo (`LCAS_LOGO=False`) | University of Lincoln teaching and talks outside L-CAS |
 
 The style is set by `style = "..."` in `presentation.toml` (`mw new --style lcas` fills it in).
 A scene class may also set `style = "..."` (used when rendering directly, e.g. with Sideview);
@@ -149,9 +150,10 @@ class MyScene(ThemedSlide):          # ThemedCameraSlide for zooms, ThemedThreeD
         self.next_slide()             # ends the loop
 ```
 
-- `self.next_slide()` marks a pause in the deck; in a video it costs nothing, so the same code
-  serves both outputs. Prefer `next_slide()` over long `self.wait()` calls in decks. Put a short
-  `self.wait()` before the end of a scene that will become a video.
+- `self.next_slide()` marks a pause in the deck; in `mw video` it becomes a hold of `--pause`
+  seconds (default 2, `--pause 0` for none), so the same code serves both outputs. Prefer
+  `next_slide()` over long `self.wait()` calls in decks. End a scene with `self.next_slide()`
+  so its last frame is held in a video (a trailing pause adds no slide to the deck).
 - Use `T()` (style font) instead of `Text()`, and colours from `theme` (see "Styles").
 - Use `self.caption()` for running explanations; never place two captions at once.
 - Keep content inside the safe area: `|x| <= theme.SAFE_X` (6.6) and
@@ -182,6 +184,10 @@ class MyScene(ThemedSlide):          # ThemedCameraSlide for zooms, ThemedThreeD
   ("Invalid mode for data type"); Pillow is pinned below 12 for this reason.
 - **`Text.text` loses spaces**; keep the original string if you need to re-wrap text later.
 - **Wrapped text**: `T()` uses `line_spacing=0.8` for multi-line text; Pango's default is cramped.
+- **Speaker notes** go to the slide that *starts* at a `next_slide()` call: write
+  `self.next_slide(notes="...")` at the beginning of the beat the note describes (a call
+  before the first animation is fine), not at its end, or every note is one slide late and the
+  last one is lost. Check with python-pptx after `mw slides --to pptx`.
 - `mw check` renders at 480p/15 fps: thin lines and small text look worse than at 1080p. Judge
   layout there, judge fine detail with `uv run mw render <name> <Scene> -q h -s`.
 

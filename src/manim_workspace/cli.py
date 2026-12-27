@@ -20,7 +20,7 @@ from importlib.resources import as_file, files
 from pathlib import Path
 
 QUALITY = {"l": "-ql", "m": "-qm", "h": "-qh", "p": "-qp", "k": "-qk"}
-STYLES = ["dark", "light", "lcas"]   # keep in sync with theme.STYLES
+STYLES = ["dark", "light", "lcas", "uol"]   # keep in sync with theme.STYLES
 FRAMEWORK_URL = "https://github.com/marc-hanheide/manim-workspace.git"
 
 
@@ -318,6 +318,8 @@ def cmd_video(a):
     scenes = meta["scenes"]
     suffix = set_style(a, meta)
     if not a.no_render:
+        # Hold every slide pause for a moment, so viewers can read each step (see scenes.py).
+        os.environ["MW_VIDEO_PAUSE"] = str(a.pause)
         manim_render(pres, meta, scenes, a.quality, [])
     out = pres / "exports" / f"{pres.name}{suffix}.mp4"
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -354,7 +356,9 @@ def cmd_slides(a):
 
 
 def slides_render(pres: Path, meta: dict, q: str) -> None:
-    run([sys.executable, "-m", "manim_slides", "render", QUALITY[q],
+    # "--quality h", not "-qh": manim-slides' click parser reads "-qh" as "-q -h" and only
+    # prints its help (exit 0), so nothing would be rendered.
+    run([sys.executable, "-m", "manim_slides", "render", "--quality", QUALITY[q][-1],
          "--media_dir", "media", meta["file"], *meta["scenes"]], pres)
 
 
@@ -377,7 +381,7 @@ def main(argv: list[str] | None = None) -> None:
     def pres_arg(sp):
         sp.add_argument("presentation", help="name in presentations/ or path to its folder")
         sp.add_argument("--style", choices=STYLES,
-                        help="override the style in presentation.toml (dark, light, lcas)")
+                        help="override the style in presentation.toml (dark, light, lcas, uol)")
 
     sp = sub.add_parser("list", help="list presentations")
     sp.set_defaults(func=cmd_list)
@@ -417,6 +421,8 @@ def main(argv: list[str] | None = None) -> None:
     sp = sub.add_parser("video", help="render all scenes and join them into exports/<name>.mp4")
     pres_arg(sp)
     sp.add_argument("-q", "--quality", choices=QUALITY, default="h")
+    sp.add_argument("--pause", type=float, default=2.0,
+                    help="seconds to hold at every next_slide() pause (default 2, 0 for none)")
     sp.add_argument("--no-render", action="store_true")
     sp.set_defaults(func=cmd_video)
 
