@@ -31,7 +31,8 @@ docker image inspect "$IMAGE" >/dev/null 2>&1 || "$0" build
 [ $# -gt 0 ] || set -- bash
 [ "$1" = mw ] && set -- uv run "$@"
 
-TTY=()
+# Keep stdin attached so piped input works; allocate a terminal only when both ends are one.
+TTY=(-i)
 [ -t 0 ] && [ -t 1 ] && TTY=(-it)
 
 exec docker run --rm "${TTY[@]}" \

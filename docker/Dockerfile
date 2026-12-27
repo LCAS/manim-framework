@@ -3,7 +3,7 @@
 # Python dependencies are NOT baked in: `uv sync` installs them into the content repository's
 # own .venv, so the image only changes when system libraries change.
 # Build and run with docker/mw-docker.sh (see AGENTS.md, "Running in Docker").
-FROM python:3.13-slim-bookworm
+FROM python:3.13-slim-trixie
 
 ENV DEBIAN_FRONTEND=noninteractive \
     UV_LINK_MODE=copy \
