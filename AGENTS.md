@@ -21,12 +21,12 @@ pyproject.toml            uv project; dependencies pinned here (see "Versions")
 .claude/skills/storyboard/  the storyboard skill: how to develop a storyboard with Marc
                           (SKILL.md, references/visual-vocabulary.md)
 src/manim_workspace/      shared library, imported by every presentation
-  theme.py                the styles ("dark", "light", "lcas"): colours, fonts, footer, safe area
+  theme.py                the styles ("dark", "light", "lcas", "uol"): colours, fonts, footer, safe area
   components.py           T(), heading(), bullets(), card(), stat_card(), uniform_row(), icon_point(),
                           highlight_box(), fit_below(), bar_chart(), chip(), panel(), wrap(), ...
   scenes.py               ThemedSlide, ThemedCameraSlide, ThemedThreeDSlide (+ title_slide(),
                           caption(), clear_all(), bullet_slide(), show_chrome())
-  assets/logos/           University of Lincoln and L-CAS logos (white and blue) used by "lcas"
+  assets/logos/           University of Lincoln and L-CAS logos (white and blue) used by "lcas" and "uol"
   templates/_template/    bundled starter copied by `mw new`
   cli.py                  the `mw` command
 presentations/            content workspace (in the presentations repository)
@@ -52,7 +52,7 @@ presentations/            content workspace (in the presentations repository)
 | `uv run mw video <name>` | render all scenes at 1080p and join them into `exports/<name>.mp4` |
 
 `<name>` can also be a path to the presentation folder. `check`, `render`, `slides`,
-`present` and `video` accept `--style dark|light|lcas` to override the style for that run;
+`present` and `video` accept `--style dark|light|lcas|uol` to override the style for that run;
 outputs then get a `-<style>` suffix (e.g. `exports/check/Intro-light.png`). Never install packages with pip; use
 `uv add <package>` (it updates `pyproject.toml` and `uv.lock`). Never touch `.venv` directly.
 
@@ -87,13 +87,14 @@ belongs there; then re-run `mw check` on every presentation, since they all depe
 
 ## Styles
 
-Three styles are defined in `src/manim_workspace/theme.py` (`STYLES`):
+Four styles are defined in `src/manim_workspace/theme.py` (`STYLES`):
 
 | Style | Look | Use for |
 |---|---|---|
 | `dark` | near-black background, Inter, yellow accent | explainer videos, the default |
 | `light` | off-white background, Inter, blue and orange | general talks, printed handouts |
 | `lcas` | white background, Lincoln blue (#002D5F), Calibri (Carlito fallback), blue footer band with University of Lincoln and L-CAS logos, spaced-capitals title slide | University of Lincoln and L-CAS talks |
+| `uol` | as `lcas`, but without the L-CAS logo (`LCAS_LOGO=False`) | University of Lincoln teaching and talks outside L-CAS |
 
 The style is set by `style = "..."` in `presentation.toml` (`mw new --style lcas` fills it in).
 A scene class may also set `style = "..."` (used when rendering directly, e.g. with Sideview);

@@ -63,6 +63,7 @@ tree or excluding them from Python packages does not remove them from Git histor
 | `dark` | near-black background, Inter, yellow accent (default) |
 | `light` | off-white background, Inter, blue and orange accents |
 | `lcas` | University of Lincoln / L-CAS template: white, Lincoln blue (`#002D5F`), Calibri, blue footer band with logos, spaced-capitals title page |
+| `uol` | as `lcas`, without the L-CAS logo |
 
 Set `style = "lcas"` in a presentation's `presentation.toml` (or `mw new NAME --style lcas`),
 or try another style for one run with `--style`, e.g. `uv run mw check my-talk --style light`.
@@ -95,7 +96,7 @@ uv run mw video my-talk                     # 1080p video -> exports/my-talk.mp4
 | `mw video NAME [-q]` | all scenes joined into one video (1080p) | `exports/NAME.mp4` |
 
 Quality flags: `l` 480p15, `m` 720p30, `h` 1080p60, `k` 4K. `check`, `render`, `present`,
-`slides` and `video` take `--style dark|light|lcas` to override the style for one run.
+`slides` and `video` take `--style dark|light|lcas|uol` to override the style for one run.
 
 ### Which output to use for a talk
 
