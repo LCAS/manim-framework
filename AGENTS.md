@@ -113,6 +113,24 @@ Rules so a presentation works in any style:
   style's own title page (lcas: blue band, crest, spaced capitals, optional `image=` photo).
 - If a presentation is meant for more than one style, run `mw check` in each.
 
+## Running in Docker (no system installs)
+
+`docker/Dockerfile` builds the non-Python environment (Cairo, Pango, ffmpeg, LaTeX with dvisvgm,
+Inter and Carlito fonts, uv); `docker/mw-docker.sh` runs a command in it. Python dependencies are
+not baked in: `uv sync` fills the content repository's own `.venv` (git-ignored).
+
+```bash
+docker/mw-docker.sh build                           # build or rebuild the image manim-workspace:latest
+docker/mw-docker.sh -C ../manim-presentations uv sync
+docker/mw-docker.sh -C ../manim-presentations mw check particle-filter-localisation
+```
+
+`-C` names the content repository; its parent directory is mounted at `/work`, so the sibling
+`../manim-workspace` checkout that its `pyproject.toml` points to is found. Use this where
+Manim's libraries cannot be installed directly (for example agent containers). Rebuild the image
+only when the Dockerfile changes. `mw present` needs a display and does not work in the image;
+use `check`, `render`, `slides` and `video`.
+
 ## Writing scenes
 
 ```python
